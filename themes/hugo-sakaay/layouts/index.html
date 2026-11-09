@@ -1,13 +1,16 @@
 {{ define "main" }}
 {{ $hero := site.Params.hero }}
+{{/* 首图第一张：内联写给 #heroBg，避免等 JS 执行完才有图（那段时间会露出灰底） */}}
+{{ $heroBgFirst := "" }}
 {{ with hugo.Data.heroBackgrounds }}
+{{ $heroBgFirst = index . 0 }}
 <script>window.heroBgImages = {{ . | jsonify | safeJS }};</script>
 <style>:root { --home-body-bg: url('{{ index . 1 | default (index . 0) }}'); }</style>
 {{ end }}
 {{ if $hero.enabled }}
 <section class="hero-section{{ if not $hero.fullscreen }} hero-static{{ end }}" id="hero">
   {{ if site.Params.heroBg.enabled }}
-    <div class="hero-bg is-active" id="heroBg"></div>
+    <div class="hero-bg is-active" id="heroBg"{{ with $heroBgFirst }} style="background-image:url('{{ . }}')"{{ end }}></div>
     <div class="hero-mask"></div>
   {{ end }}
 

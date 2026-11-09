@@ -272,3 +272,8 @@
   [main.params]
     external = true
     target = "_blank"
+
+[[main]]
+  name = "🧪项目"
+  url = "/projects/"
+  weight = 7

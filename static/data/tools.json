@@ -346,6 +346,22 @@
       "playUrl": "https://dd.sakaay.com/",
       "btnText": "查看文档",
       "type": "tool"
+    },
+    {
+      "id": "keyboard-visualizer",
+      "title": "键盘敲击可视化",
+      "subtitle": "信息技术 · 键位演示",
+      "category": "工具",
+      "cover": "",
+      "desc": "按下任意单键或组合键，实时点亮对应键位并展示组合串；内置 K12、65%、65%+Num、75%、87、96%、104、118 键八套配列，支持 Shift 上档字符切换与布局外键兜底，适合信息技术课堂投屏演示。",
+      "tags": [
+        "键盘键位",
+        "组合键",
+        "多配列",
+        "课堂演示"
+      ],
+      "playUrl": "/keyboard-visualizer.html",
+      "type": "tool"
     }
   ]
 }

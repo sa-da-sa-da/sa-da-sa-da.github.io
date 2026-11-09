@@ -13,6 +13,8 @@
   priority: 0.6
 - file: random-roll-call.html
   priority: 0.7
+- file: keyboard-visualizer.html
+  priority: 0.7
 - file: seat-map/class-call.html
   priority: 0.7
 - file: seat-map/seat-map.html

@@ -51,14 +51,33 @@ function initHeroBg() {
   }
   let idx = 0;
   bg.style.backgroundImage = "url('" + list[0] + "')";
+
+  // 预加载：切图前先把图下完，否则淡入的 1.2 秒里会露出灰底
+  const preloaded = {};
+  function preload(src) {
+    if (preloaded[src]) return Promise.resolve();
+    preloaded[src] = true;
+    return new Promise(function (resolve) {
+      const img = new Image();
+      img.onload = function () { resolve(); };
+      img.onerror = function () { resolve(); };
+      img.src = src;
+    });
+  }
+  preload(list[1]);
+
   if (bgTimer) clearInterval(bgTimer);
   bgTimer = setInterval(function () {
     idx = (idx + 1) % list.length;
-    bg.classList.remove('is-active');
-    setTimeout(function () {
-      bg.style.backgroundImage = "url('" + list[idx] + "')";
-      bg.classList.add('is-active');
-    }, 600);
+    const next = list[idx];
+    preload(next).then(function () {
+      bg.classList.remove('is-active');
+      setTimeout(function () {
+        bg.style.backgroundImage = "url('" + next + "')";
+        bg.classList.add('is-active');
+        preload(list[(idx + 1) % list.length]);
+      }, 600);
+    });
   }, 8000);
 }
 

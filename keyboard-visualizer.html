@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>键盘敲击可视化 · Keyboard Visualizer</title>
+<style>
+  :root{
+    --bg:#0b0e14; --bg2:#10141d; --card:#151b26; --card2:#1b2230;
+    --line:#252e3e; --text:#e9eef7; --muted:#8a97ad;
+    --accent:#4ee1c1; --accent2:#6a9bff;
+    --key:#232c3a; --keytop:#2c3646; --keyedge:#0c111a;
+    --shadow:0 10px 30px rgba(0,0,0,.35);
+  }
+  html[data-theme="light"]{
+    --bg:#eef1f6; --bg2:#e6eaf2; --card:#ffffff; --card2:#f4f6fa;
+    --line:#dde3ed; --text:#1b2431; --muted:#6b7789;
+    --key:#f7f9fc; --keytop:#ffffff; --keyedge:#c9d2e0;
+    --shadow:0 10px 30px rgba(30,45,70,.10);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; min-height:100vh; color:var(--text); padding:22px 26px 46px;
+    font-family:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    background:
+      radial-gradient(1100px 600px at 12% -12%, rgba(78,225,193,.10), transparent 60%),
+      radial-gradient(900px 520px at 92% -4%, rgba(106,155,255,.11), transparent 60%),
+      var(--bg);
+  }
+  .app{max-width:1500px;margin:0 auto}
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:14px}
+  .logo{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;font-size:23px;
+    background:linear-gradient(145deg,rgba(78,225,193,.22),rgba(106,155,255,.20));
+    border:1px solid var(--line);box-shadow:var(--shadow)}
+  h1{font-size:19px;margin:0 0 3px;letter-spacing:.02em}
+  .brand p{margin:0;font-size:12.5px;color:var(--muted)}
+  .tools{display:flex;align-items:center;gap:10px}
+  button{font-family:inherit;cursor:pointer}
+  .ghost{background:var(--card);color:var(--text);border:1px solid var(--line);
+    border-radius:9px;padding:9px 14px;font-size:12.5px;transition:.15s}
+  .ghost:hover{border-color:var(--accent);color:var(--accent)}
+  .switch{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);
+    background:var(--card);border:1px solid var(--line);border-radius:9px;padding:8px 12px;cursor:pointer;user-select:none}
+  .switch input{accent-color:var(--accent);width:15px;height:15px;cursor:pointer}
+
+  .layout-bar{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0 18px}
+  .layout-btn{padding:9px 14px;border-radius:10px;border:1px solid var(--line);
+    background:var(--card);color:var(--muted);font-size:13px;text-align:left;transition:.15s;line-height:1.35}
+  .layout-btn small{display:block;font-size:10.5px;opacity:.72;margin-top:2px}
+  .layout-btn:hover{color:var(--text);border-color:var(--accent2)}
+  .layout-btn.active{color:var(--text);border-color:var(--accent);
+    background:linear-gradient(135deg,rgba(78,225,193,.16),rgba(106,155,255,.13));
+    box-shadow:inset 0 0 0 1px rgba(78,225,193,.22)}
+
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}
+  @media (max-width:1080px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+  main{display:flex;flex-direction:column;gap:18px;min-width:0}
+
+  .display{padding:20px 24px 22px;min-height:150px}
+  .display-label{font-size:11px;letter-spacing:.16em;color:var(--muted);text-transform:uppercase;margin-bottom:10px}
+  .combo{font-size:clamp(26px,4vw,42px);font-weight:650;min-height:1.25em;line-height:1.25;word-break:break-all}
+  .combo.idle{color:var(--muted);font-size:23px;font-weight:500}
+  .combo.active{background:linear-gradient(90deg,var(--accent),var(--accent2));
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{font-size:12.5px;color:var(--muted);margin-top:8px;min-height:1.2em}
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
+  .chip{display:inline-flex;align-items:center;gap:7px;padding:5px 10px;border-radius:8px;
+    background:var(--card2);border:1px solid var(--line);font-size:12px}
+  .chip em{font-style:normal;font-size:10px;color:var(--muted)}
+  .chip.outside{border-color:var(--accent2);background:rgba(106,155,255,.10)}
+  .chip.outside em{color:var(--accent2)}
+
+  .kbcard{padding:18px 18px 16px}
+  .kb-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .kb-head strong{font-size:15px}
+  .kb-head span{font-size:12px;color:var(--muted);margin-left:8px}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--muted)}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .lg-down{background:var(--accent)} .lg-extra{border:1px dashed var(--muted)} .lg-out{background:var(--accent2)}
+  .kb-scroll{overflow-x:auto;padding-bottom:6px}
+  .keyboard{
+    display:grid;grid-auto-rows:52px;grid-auto-flow:row;
+    padding:12px;border-radius:14px;background:var(--card2);
+    border:1px solid var(--line);
+    box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.04);
+  }
+  .gap{pointer-events:none}
+  .key{
+    position:relative;margin:3px;border-radius:8px;min-width:0;
+    display:flex;align-items:center;justify-content:center;user-select:none;
+    background:linear-gradient(180deg,var(--keytop),var(--key));
+    box-shadow:0 2px 0 var(--keyedge),0 3px 7px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.06);
+    transition:transform .06s,background .1s,box-shadow .1s,color .1s;
+  }
+  .key .lbl{font-size:12px;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
+  .key .sh{position:absolute;top:4px;right:6px;font-size:9.5px;color:var(--muted);transition:.1s}
+  .keyboard.shift-on .key .sh{color:var(--accent);font-weight:700}
+  .key.type-mod .lbl,.key.type-fn .lbl{font-size:10.5px;font-weight:500}
+  .key.type-fn .lbl{font-size:10px}
+  .key.type-arrow .lbl{font-size:15px}
+  .key.type-space .space-bar{width:52%;height:3px;border-radius:3px;background:var(--muted);opacity:.4}
+  .key.is-extra{opacity:.42;border:1px dashed var(--muted);box-shadow:none;background:transparent}
+  .key.is-down{
+    transform:translateY(2px);color:#062019;
+    background:linear-gradient(180deg,var(--accent),#2ba98e);
+    box-shadow:0 0 0 1px var(--accent),0 0 18px rgba(78,225,193,.45),inset 0 1px 0 rgba(255,255,255,.3);
+  }
+  .key.is-down .sh{color:rgba(6,32,25,.6)}
+  .key.is-down .space-bar{background:#062019;opacity:.5}
+  .unmapped-wrap{margin-top:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .unmapped-wrap[hidden]{display:none}
+  .tag{font-size:11px;color:var(--accent2);border:1px solid var(--accent2);border-radius:6px;padding:3px 8px}
+  .unmapped{display:flex;gap:6px;flex-wrap:wrap}
+  .mini-key{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:7px;font-size:11px;
+    border:1px solid var(--accent2);background:rgba(106,155,255,.12);color:var(--text)}
+  .mini-key em{font-style:normal;font-size:9.5px;color:var(--muted)}
+
+  .tip{font-size:12px;color:var(--muted);line-height:1.9;margin:2px 4px 0}
+  .tip b{color:var(--text);font-weight:600}
+
+  aside{display:flex;flex-direction:column;gap:18px}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;overflow:hidden}
+  .stat{padding:16px 10px;text-align:center;background:var(--card)}
+  .stat b{display:block;font-size:23px;font-weight:650;color:var(--accent)}
+  .stat span{font-size:11px;color:var(--muted)}
+  .history{padding:16px 16px 8px}
+  .history header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .history header strong{font-size:13px}
+  #clearBtn{background:none;border:1px solid var(--line);border-radius:7px;color:var(--muted);font-size:11px;padding:4px 9px}
+  #clearBtn:hover{color:var(--accent);border-color:var(--accent)}
+  #history{max-height:360px;overflow-y:auto}
+  .hist-row{display:grid;grid-template-columns:56px 1fr;gap:2px 8px;padding:7px 2px;border-bottom:1px solid var(--line);font-size:11.5px}
+  .hist-row .t{color:var(--muted);font-variant-numeric:tabular-nums}
+  .hist-row .c{word-break:break-all}
+  .hist-row .k{grid-column:2;color:var(--muted);font-size:10px}
+  .hist-row.outside .c{color:var(--accent2)}
+  .empty{color:var(--muted);font-size:12px;text-align:center;padding:26px 0}
+  #history::-webkit-scrollbar,.kb-scroll::-webkit-scrollbar{height:7px;width:7px}
+  #history::-webkit-scrollbar-thumb,.kb-scroll::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">⌨</div>
+      <div>
+        <h1>键盘敲击可视化</h1>
+        <p>按下任意键或组合键，实时点亮键位 · 多配列适配</p>
+      </div>
+    </div>
+    <div class="tools">
+      <button class="ghost" id="themeBtn">浅色</button>
+      <label class="switch"><input type="checkbox" id="blockChk" checked />拦截浏览器快捷键</label>
+    </div>
+  </header>
+
+  <div class="layout-bar" id="layoutBar"></div>
+
+  <div class="grid">
+    <main>
+      <section class="card display">
+        <div class="display-label">当前按键</div>
+        <div class="combo idle" id="combo">等待按键…</div>
+        <div class="sub" id="sub">点击页面后按下任意键</div>
+        <div class="chips" id="chips"></div>
+      </section>
+
+      <section class="card kbcard">
+        <div class="kb-head">
+          <div><strong id="kbName">K12</strong><span id="kbMeta"></span></div>
+          <div class="legend">
+            <span><i class="lg-down"></i>按下</span>
+            <span><i class="lg-extra"></i>需硬件支持</span>
+            <span><i class="lg-out"></i>布局外</span>
+          </div>
+        </div>
+        <div class="kb-scroll"><div class="keyboard" id="keyboard"></div></div>
+        <div class="unmapped-wrap" id="unmappedWrap" hidden>
+          <span class="tag">当前布局外</span><div class="unmapped" id="unmapped"></div>
+        </div>
+      </section>
+
+      <p class="tip">
+        <b>组合键</b>按顺序同时高亮，例如 <b>Ctrl + Shift + A</b>；按住 <b>Shift</b> 时符号键切换为上档字符。<br />
+        <b>系统级快捷键</b>（Alt+Tab、Win+L、Ctrl+Alt+Del 等）浏览器收不到，不会显示。虚线键（Fn、F13–F24、多媒体键）需键盘硬件支持。<br />
+        <b>「布局外」</b>表示按下的键不在这套配列里（如 60% 布局按方向键），仍会照常展示。<br />
+        默认拦截 Tab / 空格 / 方向键 / F1–F12 / Ctrl+S、R、W 等，避免演示时跳转或刷新；<b>需要刷新或打开开发者工具请关闭右上角开关</b>。中文输入法下按物理键位显示。
+      </p>
+    </main>
+
+    <aside>
+      <section class="card stats">
+        <div class="stat"><b id="stCount">0</b><span>按键次数</span></div>
+        <div class="stat"><b id="stCombo">0</b><span>组合次数</span></div>
+        <div class="stat"><b id="stDown">0</b><span>当前按下</span></div>
+      </section>
+      <section class="card history">
+        <header><strong>按键记录</strong><button id="clearBtn">清空</button></header>
+        <div id="history"><div class="empty">暂无记录</div></div>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<script>
+"use strict";
+const isMac = /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent);
+const META = isMac ? "⌘" : "Win";
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const K = (c, l, o = {}) => ({ c, l, n:o.n || l, mod:o.mod || "", w:o.w || 1, s:o.s || "", type:o.type || "", extra:!!o.extra });
+const G = (w = 0.5) => ({ gap:true, w });
+const FK = i => K("F" + i, "F" + i, { type:"fn" });
+const NK = (c, l, o = {}) => K(c, l, Object.assign({ n:"Num" + l }, o));
+const key = c => K("Key" + c, c);
+
+const R_NUM = [
+  K("Backquote","`",{s:"~"}),
+  ...["1","2","3","4","5","6","7","8","9","0"].map((d,i)=>K("Digit"+d,d,{s:"!@#$%^&*()"[i]})),
+  K("Minus","-",{s:"_"}), K("Equal","=",{s:"+"}),
+  K("Backspace","⌫",{w:2,n:"Backspace",type:"mod"})
+];
+const R_TAB = [
+  K("Tab","Tab",{w:1.5,n:"Tab",type:"mod"}),
+  ..."QWERTYUIOP".split("").map(key),
+  K("BracketLeft","[",{s:"{"}), K("BracketRight","]",{s:"}"}),
+  K("Backslash","\\",{s:"|",w:1.5})
+];
+const R_CAPS = [
+  K("CapsLock","Caps",{w:1.75,n:"CapsLock",type:"mod"}),
+  ..."ASDFGHJKL".split("").map(key),
+  K("Semicolon",";",{s:":"}), K("Quote","'",{s:"\""}),
+  K("Enter","↵",{w:2.25,n:"Enter",type:"mod"})
+];
+const R_SHIFT = [
+  K("ShiftLeft","Shift",{w:2.25,n:"LShift",mod:"Shift",type:"mod"}),
+  ..."ZXCVBNM".split("").map(key),
+  K("Comma",",",{s:"<"}), K("Period",".",{s:">"}), K("Slash","/",{s:"?"}),
+  K("ShiftRight","Shift",{w:2.75,n:"RShift",mod:"Shift",type:"mod"})
+];
+const R_SHIFT_96 = [
+  K("ShiftLeft","Shift",{w:2.25,n:"LShift",mod:"Shift",type:"mod"}),
+  ..."ZXCVBNM".split("").map(key),
+  K("Comma",",",{s:"<"}), K("Period",".",{s:">"}), K("Slash","/",{s:"?"}),
+  K("ShiftRight","Shift",{w:1.75,n:"RShift",mod:"Shift",type:"mod"}),
+  K("ArrowUp","↑",{n:"↑",type:"arrow"})
+];
+const BOTTOM_LEFT = [
+  K("ControlLeft","Ctrl",{w:1.25,n:"LCtrl",mod:"Ctrl",type:"mod"}),
+  K("MetaLeft",META,{w:1.25,n:"L"+META,mod:META,type:"mod"}),
+  K("AltLeft","Alt",{w:1.25,n:"LAlt",mod:"Alt",type:"mod"}),
+  K("Space","",{w:6.25,n:"Space",type:"space"})
+];
+const R_BOTTOM = [
+  ...BOTTOM_LEFT,
+  K("AltRight","Alt",{w:1.25,n:"RAlt",mod:"Alt",type:"mod"}),
+  K("MetaRight",META,{w:1.25,n:"R"+META,mod:META,type:"mod"}),
+  K("ContextMenu","☰",{w:1.25,n:"Menu",type:"mod"}),
+  K("ControlRight","Ctrl",{w:1.25,n:"RCtrl",mod:"Ctrl",type:"mod"})
+];
+const R_BOTTOM_65 = [
+  ...BOTTOM_LEFT,
+  K("AltRight","Alt",{w:1,n:"RAlt",mod:"Alt",type:"mod"}),
+  K("Fn","Fn",{w:1,n:"Fn",type:"fn",extra:true}),
+  K("ArrowLeft","←",{n:"←",type:"arrow"}),
+  K("ArrowDown","↓",{n:"↓",type:"arrow"}),
+  K("ArrowRight","→",{n:"→",type:"arrow"})
+];
+const R_BOTTOM_96 = [
+  ...BOTTOM_LEFT,
+  K("AltRight","Alt",{w:1,n:"RAlt",mod:"Alt",type:"mod"}),
+  K("ArrowLeft","←",{n:"←",type:"arrow"}),
+  K("ArrowDown","↓",{n:"↓",type:"arrow"}),
+  K("ArrowRight","→",{n:"→",type:"arrow"}),
+  G(1)
+];
+
+const F_ROW_15 = [
+  K("Escape","Esc",{n:"Esc",type:"fn"}), G(1),
+  ...[1,2,3,4].map(FK), G(0.5),
+  ...[5,6,7,8].map(FK), G(0.5),
+  ...[9,10,11,12].map(FK)
+];
+const F_ROW_FULL = [
+  ...F_ROW_15, G(0.5),
+  K("PrintScreen","PrtSc",{n:"PrintScreen",type:"fn"}),
+  K("ScrollLock","ScrLk",{n:"ScrollLock",type:"fn"}),
+  K("Pause","Pause",{n:"Pause",type:"fn"})
+];
+const NAV = [
+  [K("Insert","Ins",{n:"Insert"}), K("Home","Home"), K("PageUp","PgUp",{n:"PageUp"})],
+  [K("Delete","Del",{n:"Delete"}), K("End","End"), K("PageDown","PgDn",{n:"PageDown"})],
+  [G(1), G(1), G(1)],
+  [G(1), K("ArrowUp","↑",{n:"↑",type:"arrow"}), G(1)],
+  [K("ArrowLeft","←",{n:"←",type:"arrow"}), K("ArrowDown","↓",{n:"↓",type:"arrow"}), K("ArrowRight","→",{n:"→",type:"arrow"})]
+];
+const NUM = [
+  [NK("NumLock","Num",{n:"NumLock",type:"fn"}), NK("NumpadDivide","/"), NK("NumpadMultiply","*"), NK("NumpadSubtract","−")],
+  [NK("Numpad7","7"), NK("Numpad8","8"), NK("Numpad9","9"), NK("NumpadAdd","+")],
+  [NK("Numpad4","4"), NK("Numpad5","5"), NK("Numpad6","6"), G(1)],
+  [NK("Numpad1","1"), NK("Numpad2","2"), NK("Numpad3","3"), NK("NumpadEnter","↵",{n:"NumEnter",type:"mod"})],
+  [NK("Numpad0","0",{w:2}), NK("NumpadDecimal","."), G(1)]
+];
+
+function rows60(){ return [R_NUM, R_TAB, R_CAPS, R_SHIFT, R_BOTTOM]; }
+function rows65(){
+  return [
+    [...R_NUM,   G(0.25), K("Delete","Del",{n:"Delete"}), G(1)],
+    [...R_TAB,   G(0.25), K("Home","Home"), G(1)],
+    [...R_CAPS,  G(0.25), K("PageUp","PgUp",{n:"PageUp"}), G(1)],
+    [...R_SHIFT, G(0.25), K("PageDown","PgDn",{n:"PageDown"}), K("ArrowUp","↑",{n:"↑",type:"arrow"})],
+    [...R_BOTTOM_65, G(0.25), K("End","End"), G(1)]
+  ];
+}
+function rows65num(){
+  return rows65().map((row, i) => [...row, G(0.25), ...NUM[i]]);
+}
+function rows75(){
+  return [[...F_ROW_15, G(0.25), K("PrintScreen","PrtSc",{n:"PrintScreen",type:"fn"}), G(1)], ...rows65()];
+}
+function rows87(){
+  return [
+    F_ROW_FULL,
+    [...R_NUM,    G(0.5), ...NAV[0]],
+    [...R_TAB,    G(0.5), ...NAV[1]],
+    [...R_CAPS,   G(0.5), ...NAV[2]],
+    [...R_SHIFT,  G(0.5), ...NAV[3]],
+    [...R_BOTTOM, G(0.5), ...NAV[4]]
+  ];
+}
+function rows104(){
+  return [
+    [...F_ROW_FULL, G(0.5), G(4)],
+    [...R_NUM,    G(0.5), ...NAV[0], G(0.5), ...NUM[0]],
+    [...R_TAB,    G(0.5), ...NAV[1], G(0.5), ...NUM[1]],
+    [...R_CAPS,   G(0.5), ...NAV[2], G(0.5), ...NUM[2]],
+    [...R_SHIFT,  G(0.5), ...NAV[3], G(0.5), ...NUM[3]],
+    [...R_BOTTOM, G(0.5), ...NAV[4], G(0.5), ...NUM[4]]
+  ];
+}
+function rows118(){
+  const top = [];
+  [13,14,15,16,17,18].forEach(i => top.push(K("F"+i,"F"+i,{type:"fn",extra:true})));
+  top.push(G(0.5));
+  [19,20,21,22,23,24].forEach(i => top.push(K("F"+i,"F"+i,{type:"fn",extra:true})));
+  top.push(G(0.5),
+    K("MediaPlayPause","Play",{n:"MediaPlay",type:"fn",extra:true}),
+    K("MediaVolumeMute","Mute",{n:"MediaMute",type:"fn",extra:true}));
+  return [top, ...rows104()];
+}
+
+const LAYOUTS = [
+  { id:"k12",  name:"K12",       hint:"60% · 61 键", rows:rows60  },
+  { id:"p65",  name:"65%",       hint:"紧凑 · 68 键", rows:rows65  },
+  { id:"p65num", name:"65% + Num", hint:"65% + 标准数字区", rows:rows65num },
+  { id:"p75",  name:"75%",       hint:"紧凑 · 82 键", rows:rows75  },
+  { id:"p87",  name:"87 · TKL",  hint:"无数字区",     rows:rows87  },
+  { id:"p96",  name:"96%",       hint:"1800 紧凑",    rows:rows96  },
+  { id:"p104", name:"104 · 全尺寸", hint:"标准 ANSI",  rows:rows104 },
+  { id:"p118", name:"118 键",    hint:"全尺寸 + 宏键", rows:rows118 }
+];
+function rows96(){
+  const f = [...F_ROW_15, G(0.25),
+    K("Insert","Ins",{n:"Insert"}), K("Home","Home"),
+    K("PageUp","PgUp",{n:"PageUp"}), K("PageDown","PgDn",{n:"PageDown"})];
+  return [
+    f,
+    [...R_NUM,       G(0.25), ...NUM[0]],
+    [...R_TAB,       G(0.25), ...NUM[1]],
+    [...R_CAPS,      G(0.25), ...NUM[2]],
+    [...R_SHIFT_96,  G(0.25), ...NUM[3]],
+    [...R_BOTTOM_96, G(0.25), ...NUM[4]]
+  ];
+}
+
+const MOD_ORDER = ["Ctrl","Alt","Shift",META];
+const BLOCK_CODES = new Set(["Tab","Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Backspace",
+  "F1","F2","F3","F4","F5","F6","F7","F8","F9","F10","F11","F12","Slash","Quote"]);
+const BLOCK_CTRL = new Set(["s","r","w","t","n","p","f","l","k","a"]);
+
+const $ = id => document.getElementById(id);
+const kb = $("keyboard");
+const state = { layout:"k12", pressed:new Map(), count:0, comboCount:0, history:[], block:true };
+
+const ALIAS = { ArrowUp:"↑", ArrowDown:"↓", ArrowLeft:"←", ArrowRight:"→" };
+function friendly(code, k){
+  if (!code || code.indexOf("KEY:") === 0) return k || "未知键";
+  if (ALIAS[code]) return ALIAS[code];
+  return code.replace(/^Key/,"").replace(/^Digit/,"").replace(/^Numpad/,"Num")
+             .replace(/^Arrow/,"").replace(/([a-z])([A-Z])/g,"$1 $2");
+}
+function guessMod(code){
+  if (/^Control/.test(code)) return "Ctrl";
+  if (/^Alt/.test(code)) return "Alt";
+  if (/^Shift/.test(code)) return "Shift";
+  if (/^Meta/.test(code)) return META;
+  return "";
+}
+function currentCombo(){
+  const parts = [...state.pressed.values()];
+  const mods = parts.filter(p => p.mod).sort((a,b) => MOD_ORDER.indexOf(a.mod) - MOD_ORDER.indexOf(b.mod));
+  const others = parts.filter(p => !p.mod);
+  return [...mods, ...others].map(p => p.mod || p.n).join(" + ");
+}
+function shouldBlock(e){
+  if (!state.block) return false;
+  if (BLOCK_CODES.has(e.code)) return true;
+  const k = (e.key || "").toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && BLOCK_CTRL.has(k)) return true;
+  return false;
+}
+
+function renderLayoutButtons(){
+  $("layoutBar").innerHTML = LAYOUTS.map(L => {
+    const n = L.rows().flat().filter(k => !k.gap).length;
+    return `<button class="layout-btn${L.id === state.layout ? " active" : ""}" data-id="${L.id}">${esc(L.name)}<small>${esc(L.hint)} · ${n} 键</small></button>`;
+  }).join("");
+  $("layoutBar").querySelectorAll(".layout-btn").forEach(b => {
+    b.onclick = () => { state.layout = b.dataset.id; renderLayoutButtons(); renderLayout(); };
+  });
+}
+
+function renderLayout(){
+  const L = LAYOUTS.find(x => x.id === state.layout);
+  const rows = L.rows();
+  const total = Math.max(...rows.map(r => r.reduce((s,k) => s + k.w, 0)));
+  const cols = Math.round(total * 4);
+  kb.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+  kb.style.width = (total * 46 + 24) + "px";
+  kb.innerHTML = "";
+  rows.forEach(row => {
+    let used = 0;
+    row.forEach(k => {
+      const span = Math.max(1, Math.round(k.w * 4));
+      used += span;
+      const el = document.createElement("div");
+      el.style.gridColumn = "span " + span;
+      if (k.gap){
+        el.className = "gap";
+      } else {
+        el.className = "key type-" + (k.type || "std") + (k.extra ? " is-extra" : "");
+        el.dataset.code = k.c;
+        el.dataset.n = k.n;
+        el.dataset.base = k.l;
+        if (k.mod) el.dataset.mod = k.mod;
+        if (k.s) el.dataset.shift = k.s;
+        el.innerHTML = k.type === "space"
+          ? '<span class="space-bar"></span>'
+          : `<span class="lbl">${esc(k.l)}</span>` + (k.s ? `<span class="sh">${esc(k.s)}</span>` : "");
+      }
+      kb.appendChild(el);
+    });
+    const rest = cols - used;
+    if (rest > 0){
+      const sp = document.createElement("div");
+      sp.className = "gap"; sp.style.gridColumn = "span " + rest;
+      kb.appendChild(sp);
+    }
+  });
+  const n = rows.flat().filter(k => !k.gap).length;
+  $("kbName").textContent = L.name;
+  $("kbMeta").textContent = `${n} 键 · ${total}u 宽`;
+  sync();
+}
+
+function renderHistory(){
+  const box = $("history");
+  box.innerHTML = state.history.length
+    ? state.history.map(h => `<div class="hist-row${h.outside ? " outside" : ""}">
+        <span class="t">${h.t}</span><span class="c">${esc(h.combo)}</span><span class="k">${esc(h.code)}</span>
+      </div>`).join("")
+    : '<div class="empty">暂无记录</div>';
+}
+function pushHistory(combo, info){
+  const d = new Date();
+  const t = [d.getHours(),d.getMinutes(),d.getSeconds()].map(x => String(x).padStart(2,"0")).join(":");
+  state.history.unshift({ t, combo, code:info.code, outside:info.outside });
+  if (state.history.length > 40) state.history.pop();
+  renderHistory();
+}
+
+function sync(){
+  const down = state.pressed.size;
+  kb.querySelectorAll(".key.is-down").forEach(el => el.classList.remove("is-down"));
+  for (const code of state.pressed.keys()){
+    const el = kb.querySelector(`.key[data-code="${CSS.escape(code)}"]`);
+    if (el) el.classList.add("is-down");
+  }
+  const shiftOn = [...state.pressed.values()].some(p => p.mod === "Shift");
+  kb.classList.toggle("shift-on", shiftOn);
+  kb.querySelectorAll(".key[data-shift]").forEach(el => {
+    el.querySelector(".lbl").textContent = shiftOn ? el.dataset.shift : el.dataset.base;
+  });
+
+  const comboEl = $("combo");
+  if (down === 0){
+    comboEl.className = "combo idle";
+    comboEl.textContent = "等待按键…";
+    $("sub").textContent = "点击页面后按下任意键";
+    $("chips").innerHTML = "";
+  } else {
+    comboEl.className = "combo active";
+    comboEl.textContent = currentCombo();
+    const last = [...state.pressed.values()].pop();
+    let sub = "物理键位 " + last.code;
+    if (last.key && last.key.length === 1) sub += " · 输出字符 “" + last.key + "”";
+    if (last.outside) sub += " · 当前布局无此键";
+    $("sub").textContent = sub;
+    $("chips").innerHTML = [...state.pressed.values()].map(p =>
+      `<span class="chip${p.outside ? " outside" : ""}">${esc(p.n)}<em>${esc(p.code)}</em></span>`).join("");
+  }
+  $("stCount").textContent = state.count;
+  $("stCombo").textContent = state.comboCount;
+  $("stDown").textContent = down;
+
+  const outside = [...state.pressed.values()].filter(p => p.outside);
+  $("unmappedWrap").hidden = outside.length === 0;
+  $("unmapped").innerHTML = outside.map(p =>
+    `<span class="mini-key">${esc(p.n)}<em>${esc(p.code)}</em></span>`).join("");
+}
+
+function onKeyDown(e){
+  if (shouldBlock(e)) e.preventDefault();
+  if (e.repeat) return;
+  const code = e.code || ("KEY:" + e.key);
+  const el = kb.querySelector(`.key[data-code="${CSS.escape(code)}"]`);
+  const info = {
+    code,
+    n: el ? el.dataset.n : friendly(code, e.key),
+    mod: el ? (el.dataset.mod || "") : guessMod(code),
+    key: e.key,
+    outside: !el
+  };
+  state.pressed.set(code, info);
+  state.count++;
+  if (state.pressed.size >= 2) state.comboCount++;
+  pushHistory(currentCombo(), info);
+  sync();
+}
+function onKeyUp(e){
+  state.pressed.delete(e.code || ("KEY:" + e.key));
+  sync();
+}
+function clearPressed(){ state.pressed.clear(); sync(); }
+
+$("themeBtn").onclick = () => {
+  const t = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+  document.documentElement.dataset.theme = t;
+  $("themeBtn").textContent = t === "light" ? "深色" : "浅色";
+};
+$("blockChk").onchange = e => { state.block = e.target.checked; };
+$("clearBtn").onclick = () => {
+  state.history = []; state.count = 0; state.comboCount = 0;
+  renderHistory(); sync();
+};
+window.addEventListener("keydown", onKeyDown);
+window.addEventListener("keyup", onKeyUp);
+window.addEventListener("blur", clearPressed);
+document.addEventListener("visibilitychange", () => { if (document.hidden) clearPressed(); });
+
+renderLayoutButtons();
+renderLayout();
+</script>
+</body>
+</html>
