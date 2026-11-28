@@ -182,40 +182,86 @@
   })();
 </script>
 
+<!--
+  三方脚本延后注入（2026-11-28 性能）：
+  原来 gtag / clarity / adsbygoogle 三个远程脚本直接挂在 head 里 —— async 虽不阻塞渲染，
+  但会一起算进 window load，实测线上 load 13.1s、主线程 4 个长任务，几乎全来自它们。
+  现在统一排到「load 之后 + 空闲/首次交互」再注入：首屏与 load 事件不再被它们拖住，
+  统计与广告仅延后数秒，埋点与广告位逻辑（article.js 的 whenAdsenseReady 轮询 8s）不受影响。
+-->
+<script>
+  (function () {
+    var queue = [];
+    window.__defer3p = function (fn) { queue.push(fn); };
+    var fired = false;
+    function fire() {
+      if (fired) return;
+      fired = true;
+      setTimeout(function () {
+        while (queue.length) {
+          try { queue.shift()(); } catch (e) { /* 单个脚本失败不影响其它 */ }
+        }
+      }, 0);
+    }
+    window.addEventListener('load', function () {
+      if ('requestIdleCallback' in window) requestIdleCallback(fire, { timeout: 2000 });
+      else setTimeout(fire, 1000);
+    });
+    ['pointerdown', 'keydown', 'touchstart', 'scroll'].forEach(function (ev) {
+      window.addEventListener(ev, fire, { once: true, passive: true });
+    });
+  })();
+</script>
+
 <!-- 统计分析 -->
 {{ with site.Params.analytics }}
   {{ with .baidu }}{{ if .enabled }}
   <script>
-    var _hmt = _hmt || [];
-    (function () {
+    window.__defer3p(function () {
+      var _hmt = window._hmt = window._hmt || [];
       var hm = document.createElement("script");
       hm.src = "https://hm.baidu.com/hm.js?{{ .id }}";
-      var s = document.getElementsByTagName("script")[0];
-      s.parentNode.insertBefore(hm, s);
-    })();
+      document.head.appendChild(hm);
+    });
   </script>
   {{ end }}{{ end }}
   {{ with .google }}{{ if .enabled }}
-  <script async src="https://www.googletagmanager.com/gtag/js?id={{ .id }}"></script>
   <script>
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
     gtag('config', '{{ .id }}');
+    window.__defer3p(function () {
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id={{ .id }}';
+      document.head.appendChild(s);
+    });
   </script>
   {{ end }}{{ end }}
   {{ with .clarity }}{{ if .enabled }}
   <script>
-    (function (c, l, a, r, i, t, y) {
-      c[a] = c[a] || function () { (c[a].q = c[a].q || []).push(arguments); };
-      t = l.createElement(r); t.async = 1; t.src = "https://www.clarity.ms/tag/" + i;
-      y = l.getElementsByTagName(r)[0]; y.parentNode.insertBefore(t, y);
-    })(window, document, "clarity", "script", "{{ .id }}");
+    window.__defer3p(function () {
+      (function (c, l, a, r, i, t, y) {
+        c[a] = c[a] || function () { (c[a].q = c[a].q || []).push(arguments); };
+        t = l.createElement(r); t.async = 1; t.src = "https://www.clarity.ms/tag/" + i;
+        y = l.getElementsByTagName(r)[0]; y.parentNode.insertBefore(t, y);
+      })(window, document, "clarity", "script", "{{ .id }}");
+    });
   </script>
   {{ end }}{{ end }}
 {{ end }}
 
-<!-- Google AdSense -->
+<!-- Google AdSense（延后注入；adsbygoogle 队列先建好，push 不依赖脚本是否已到） -->
 {{ with site.Params.ads }}{{ if .enabled }}
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={{ .client }}" crossorigin="anonymous"></script>
+<script>
+  window.adsbygoogle = window.adsbygoogle || [];
+  window.__defer3p(function () {
+    var s = document.createElement('script');
+    s.async = true;
+    s.crossOrigin = 'anonymous';
+    s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={{ .client }}';
+    document.head.appendChild(s);
+  });
+</script>
 {{ end }}{{ end }}

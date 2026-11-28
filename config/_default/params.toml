@@ -194,7 +194,7 @@ dateFormat = "2006-01-02"
   enabled = true
   title = "关注公众号"
   name = "sakaay小站"
-  qrcode = "/img/wechat/wechat.png"
+  qrcode = "/img/wechat/wechat.webp"
   desc = "扫码关注，获取更多教学资源"
 
 # ---------- 文章信息 ----------

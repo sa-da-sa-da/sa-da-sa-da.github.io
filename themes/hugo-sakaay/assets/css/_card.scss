@@ -33,8 +33,9 @@
     position: absolute; top: 10px; left: 10px;
     display: flex; gap: 6px;
     .badge {
-      background: rgba(0, 0, 0, 0.55); color: #fff;
-      backdrop-filter: blur(4px);
+      /* 【2026-11-28 性能】原为 rgba(0,0,0,.55) + blur(4px)：每张卡片一个模糊采样，
+         滚动时逐帧重算。改成不透明一档的底色，观感不变、合成成本归零。 */
+      background: rgba(0, 0, 0, 0.62); color: #fff;
       &.badge-featured { background: var(--accent-color); }
       &.badge-sticky { background: var(--secondary-color); }
     }

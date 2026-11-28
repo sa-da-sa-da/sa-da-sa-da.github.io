@@ -7,8 +7,9 @@
   z-index: 60;
   height: var(--vp-nav-height);
   background: var(--header-bg);
-  backdrop-filter: blur(18px) saturate(1.35);
-  -webkit-backdrop-filter: blur(18px) saturate(1.35);
+  /* 【2026-11-28 性能】去掉 backdrop-filter: blur(18px)：
+     固定导航横跨整屏，模糊采样让它成为每一帧合成的最贵一步（实测滚动 p95 57ms）。
+     --header-bg 本身就是 0.92/0.88 的近实色，去掉模糊后观感几乎无差。 */
   border-bottom: 1px solid transparent;
   transition: border-color 0.3s ease, box-shadow 0.3s ease, background-color 0.3s ease;
 }
@@ -297,7 +298,7 @@ html[data-neon='on'][data-neon-mode='stroke'] .VPNavBarMenuGroup > .button .text
   position: fixed; bottom: 0; left: 0; right: 0; z-index: 55;
   height: 56px;
   background: var(--header-bg);
-  backdrop-filter: blur(18px);
+  /* 【2026-11-28 性能】去掉底部导航条的 backdrop-filter（同为固定层，见 .VPNav 注释） */
   border-top: 1px solid var(--border-color);
   align-items: center; justify-content: space-around;
   .mobile-tool-btn {

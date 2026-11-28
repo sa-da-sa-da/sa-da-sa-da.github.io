@@ -158,6 +158,17 @@ function searchAlgolia(opts, q) {
     }).catch(function () { return []; });
 }
 
+/**
+ * 索引懒加载（2026-11-28 性能）：/search-index.json 线上实测 323KB（本地构建 1.5MB），
+ * 原来 initSearch() 一进来就 fetch，用户压根没点搜索框 —— 首屏白拉几百 KB。
+ * 现在改成「第一次打开搜索框」才建 Worker + 拉索引；重复调用只生效一次。
+ */
+function ensureIndex() {
+  if (state.__idxStarted) return;
+  state.__idxStarted = true;
+  initWorker();
+}
+
 function initWorker() {
   const cfg = config();
   if (cfg.provider === 'algolia') return;
@@ -198,6 +209,7 @@ export function initSearch() {
     if (!target || !target.closest) return;
     if (target.closest('#searchTrigger, #searchTrigger404, #mobileSearchBtn')) {
       e.preventDefault();
+      ensureIndex();          // 懒加载索引：只有真要搜索时才拉
       open();
     }
   });
@@ -226,11 +238,13 @@ export function initSearch() {
   }
 
   document.addEventListener('keydown', function (e) {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); open(); }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault(); ensureIndex(); open();
+    }
     if (e.key === 'Escape') close();
   });
 
-  initWorker();
+  // 索引不再在初始化时拉取，改为 ensureIndex()（首次打开搜索框）触发
 
   // 调试入口：控制台可用 __search 查看索引状态（ready / docs / results）
   window.__search = state;

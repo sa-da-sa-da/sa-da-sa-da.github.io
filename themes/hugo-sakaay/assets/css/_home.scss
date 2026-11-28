@@ -67,7 +67,7 @@
     .btn-ghost {
       background: rgba(255, 255, 255, 0.16);
       border-color: rgba(255, 255, 255, 0.45);
-      color: #fff; backdrop-filter: blur(6px);
+      color: #fff;   /* 【2026-11-28 性能】去掉 blur(6px)：首屏大图上每帧采样，收益仅底色通透度 */
       &:hover { background: rgba(255, 255, 255, 0.28); color: #fff; }
     }
   }
@@ -82,7 +82,7 @@
       background: rgba(255, 255, 255, 0.14);
       border: 1px solid rgba(255, 255, 255, 0.25);
       border-radius: 12px; padding: 1rem;
-      backdrop-filter: blur(8px);
+      /* 【2026-11-28 性能】去掉 blur(8px)：4 个卡片同时在首屏大图上做模糊 = 4 倍采样开销 */
       text-align: left;
       .feature-title { color: #fff; font-size: 0.95rem; font-weight: 600; margin-bottom: 4px; }
       .feature-details { color: rgba(255, 255, 255, 0.82); font-size: 0.82rem; line-height: 1.5; }
