@@ -1,8 +1,8 @@
 {
-  "checked": "2026-11-05",
+  "checked": "2026-12-02",
   "total": 33,
-  "ok": 28,
-  "warn": 5,
+  "ok": 25,
+  "warn": 8,
   "fail": 0,
   "items": {
     "https://basic.smartedu.cn/": {
@@ -38,8 +38,8 @@
     "http://edu.foshan.gov.cn/attachment/0/534/534609/6554307.pdf": {
       "name": "国家平台与人工智能融合应用指南（试行）",
       "group": "AI 通识与课标",
-      "code": 200,
-      "status": "ok"
+      "code": 0,
+      "status": "warn"
     },
     "https://share.app3.jyb.cn/news_d/cfe6a8811def0fc311a5f38c069014a7": {
       "name": "从「信息科技」课标理解到课程教学的实现",
@@ -92,8 +92,8 @@
     "https://www.yfrobot.com.cn/wiki/index.php?title=%E6%8E%8C%E6%8E%A7%E6%9D%BF": {
       "name": "掌控板入门资料",
       "group": "创客与开源硬件",
-      "code": 200,
-      "status": "ok"
+      "code": 0,
+      "status": "warn"
     },
     "https://microbit.org/": {
       "name": "micro:bit 官方教学资源",
@@ -110,8 +110,8 @@
     "https://peixun.cacsi.org.cn/": {
       "name": "micro:bit 轻松学（免费慕课）",
       "group": "创客与开源硬件",
-      "code": 200,
-      "status": "ok"
+      "code": 0,
+      "status": "warn"
     },
     "https://www.moe.gov.cn/jyb_xwfb/gzdt_gzdt/s5987/202510/t20251029_1418395.html": {
       "name": "教育部 2025—2028 学年竞赛白名单公告",
